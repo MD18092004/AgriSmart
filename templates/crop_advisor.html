@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Crop Advisor</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+    <script src="/static/js/main.js"></script>
+</head>
+<body>
+
+<header>🌾 Crop Advisor</header>
+
+<div class="container">
+    <h2>Enter Soil & Climate Data</h2>
+
+    <input id="nitrogen" placeholder="Nitrogen">
+    <input id="phosphorus" placeholder="Phosphorus">
+    <input id="potassium" placeholder="Potassium">
+    <input id="temperature" placeholder="Temperature">
+    <input id="humidity" placeholder="Humidity">
+    <input id="ph" placeholder="pH">
+    <input id="rainfall" placeholder="Rainfall">
+
+    <button onclick="recommendCrop()">Get Recommendation</button>
+
+    <div class="result" id="cropResult"></div>
+</div>
+
+</body>
+</html>

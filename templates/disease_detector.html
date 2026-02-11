@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Disease Detector</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+
+<header>🦠 Disease Detector</header>
+
+<div class="container">
+    <h2>Upload Leaf Image</h2>
+
+    <form id="uploadForm">
+        <input type="file" name="image" required>
+        <button type="submit">Detect Disease</button>
+    </form>
+
+    <div class="result" id="diseaseResult"></div>
+</div>
+
+<script>
+document.getElementById('uploadForm').onsubmit = async (e) => {
+    e.preventDefault();
+    const formData = new FormData(e.target);
+
+    const res = await fetch('/api/detect-disease', {
+        method: 'POST',
+        body: formData
+    });
+
+    const data = await res.json();
+    const box = document.getElementById("diseaseResult");
+    box.style.display = "block";
+
+    if (data.success) {
+        box.innerHTML = `
+            <strong>Disease:</strong> ${data.disease_name} <br>
+            <strong>Confidence:</strong> ${data.confidence} <br>
+            <strong>Tips:</strong> ${data.tips}
+        `;
+    } else {
+        box.innerHTML = `❌ Error: ${data.error}`;
+    }
+};
+</script>
+
+</body>
+</html>
