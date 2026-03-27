@@ -6,3 +6,4 @@ pillow
 tensorflow
 statsmodels
 joblib
+requests

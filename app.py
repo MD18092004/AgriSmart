@@ -9,6 +9,21 @@ from modules.module_c_price.price_prediction import PricePredictionModel
 from preprocessing.data_preprocessing import preprocess_soil_data
 from preprocessing.image_preprocessing import preprocess_image
 
+from datetime import datetime
+from flask import Flask
+
+# Add this helper function
+def datetimeformat(value, format='%Y'):
+    if value == 'now':
+        value = datetime.now()
+    return value.strftime(format)
+
+app = Flask(__name__)
+# ... rest of your code ...
+
+# Register the filter
+app.jinja_env.filters['datetime'] = datetimeformat
+
 app = Flask(__name__)
 app.config['UPLOAD_FOLDER'] = 'uploads'
 app.config['ALLOWED_EXTENSIONS'] = {'png', 'jpg', 'jpeg'}
@@ -25,6 +40,14 @@ def allowed_file(filename):
            filename.rsplit('.', 1)[1].lower() in app.config['ALLOWED_EXTENSIONS']
 
 # ------------------ ROUTES ------------------
+
+
+@app.context_processor
+def utility_processor():
+    return dict(
+        current_year=datetime.now().year
+    )
+
 
 @app.route('/')
 def index():
@@ -48,13 +71,19 @@ def price_forecaster():
 def recommend_crop():
     try:
         data = request.get_json()
+        print("Received crop request data:", data)          # ← debug
+
         features = preprocess_soil_data(data)
+        print("Processed features:", features)              # ← debug
+
         prediction = crop_model.predict(features)
+        print("Prediction result:", prediction)             # ← debug
+
         return jsonify(prediction)
 
     except Exception as e:
+        print("Crop recommendation error:", str(e))         # ← debug
         return jsonify({"success": False, "error": str(e)}), 400
-
 
 @app.route('/api/detect-disease', methods=['POST'])
 def detect_disease():

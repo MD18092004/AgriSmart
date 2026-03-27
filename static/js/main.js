@@ -1,58 +1,93 @@
 async function postData(url, data) {
-    const response = await fetch(url, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(data)
-    });
-    return response.json();
-}
+    try {
+        const response = await fetch(url, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(data)
+        });
 
-// ---------------- Crop Recommendation ----------------
-async function recommendCrop() {
-    const data = {
-        nitrogen: document.getElementById("nitrogen").value,
-        phosphorus: document.getElementById("phosphorus").value,
-        potassium: document.getElementById("potassium").value,
-        temperature: document.getElementById("temperature").value,
-        humidity: document.getElementById("humidity").value,
-        ph: document.getElementById("ph").value,
-        rainfall: document.getElementById("rainfall").value
-    };
+        if (!response.ok) {
+            throw new Error(`Server responded with ${response.status}`);
+        }
 
-    const result = await postData("/api/recommend-crop", data);
-
-    const box = document.getElementById("cropResult");
-    box.style.display = "block";
-
-    if (result.success) {
-        box.innerHTML = `
-            <strong>🌾 Recommended Crop:</strong> ${result.crop_name} <br>
-            <strong>Confidence:</strong> ${result.confidence}
-        `;
-    } else {
-        box.innerHTML = `❌ Error: ${result.error}`;
+        return await response.json();
+    } catch (err) {
+        console.error("Fetch error:", err);
+        throw err;
     }
 }
 
-// ---------------- Price Forecast ----------------
-async function forecastPrice() {
-    const cropName = document.getElementById("cropName").value;
+async function recommendCrop() {
+    const resultBox = document.getElementById("cropResult");
+    if (!resultBox) {
+        console.error("cropResult element not found");
+        return;
+    }
 
-    const result = await postData("/api/forecast-price", {
-        crop_name: cropName
-    });
+    // Collect inputs
+    const inputs = {
+        nitrogen: document.getElementById("nitrogen")?.value,
+        phosphorus: document.getElementById("phosphorus")?.value,
+        potassium: document.getElementById("potassium")?.value,
+        temperature: document.getElementById("temperature")?.value,
+        humidity: document.getElementById("humidity")?.value,
+        ph: document.getElementById("ph")?.value,
+        rainfall: document.getElementById("rainfall")?.value
+    };
 
-    const box = document.getElementById("priceResult");
-    box.style.display = "block";
+    // Basic validation
+    for (let key in inputs) {
+        if (!inputs[key] || isNaN(inputs[key]) || inputs[key] === "") {
+            resultBox.classList.remove("hidden");
+            resultBox.innerHTML = `<p class="text-red-600">Please fill all fields with valid numbers.</p>`;
+            return;
+        }
+    }
 
-    if (result.success) {
-        box.innerHTML = `
-            <strong>📈 Price Forecast for ${cropName}</strong><br>
-            Min: ${result.statistics.min} <br>
-            Max: ${result.statistics.max} <br>
-            Avg: ${result.statistics.avg}
+    resultBox.classList.remove("hidden");
+    resultBox.innerHTML = `
+        <div class="text-center py-6">
+            <i class="fa-solid fa-spinner animate-spin text-4xl text-primary mb-4"></i>
+            <p class="text-lg font-medium">Analyzing soil & climate data...</p>
+        </div>
+    `;
+
+    try {
+        console.log("Sending data:", inputs);
+
+        const result = await postData("/api/recommend-crop", inputs);
+
+        console.log("Response:", result);
+
+        if (result.success) {
+            resultBox.innerHTML = `
+                <div class="bg-green-50 p-6 rounded-2xl border border-green-200">
+                    <h3 class="text-2xl font-bold text-green-800 mb-4 flex items-center gap-3">
+                        <i class="fa-solid fa-seedling text-3xl"></i>
+                        Recommended Crop: ${result.crop_name}
+                    </h3>
+                    <p class="text-lg mb-2">
+                        <strong>Confidence:</strong> 
+                        <span class="font-bold text-green-700">${result.confidence * 100}%</span>
+                    </p>
+                    <p class="text-gray-700 mt-4">
+                        This recommendation is based on your soil nutrients (N-P-K), temperature, humidity, pH and rainfall.
+                    </p>
+                </div>
+            `;
+        } else {
+            resultBox.innerHTML = `
+                <p class="text-red-600 text-center text-lg">
+                    Error: ${result.error || "Could not get recommendation"}
+                </p>
+            `;
+        }
+    } catch (err) {
+        console.error("Recommendation error:", err);
+        resultBox.innerHTML = `
+            <p class="text-red-600 text-center text-lg">
+                Failed to connect to server. Please check if the application is running.
+            </p>
         `;
-    } else {
-        box.innerHTML = `❌ Error: ${result.error}`;
     }
 }
